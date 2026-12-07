@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <title>QuickTeX — LaTeX equations, instantly</title>
+  <meta name="description" content="Type LaTeX and see the equation as you type. Export crisp PNG or SVG, copy MathML for Word, share by link. Runs entirely in your browser." />
+  <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0c0c10" media="(prefers-color-scheme: dark)" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="QuickTeX" />
+  <meta property="og:title" content="QuickTeX — LaTeX equations, instantly" />
+  <meta property="og:description" content="Type LaTeX, see it rendered as you type. Export PNG/SVG, copy MathML for Word, share by link." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script src="/theme.js"></script>
+</head>
+<body>
+  <div class="app is-loading" id="app">
+    <header class="top">
+      <a class="brand" href="/" aria-label="QuickTeX home">
+        <span class="mark" aria-hidden="true"></span>
+        <span class="wordmark"><em>Quick</em>T<span class="e">E</span>X</span>
+      </a>
+      <nav class="top-actions" aria-label="App">
+        <button class="icon-btn" id="btn-library" title="History & examples" aria-label="History and examples"><span data-icon="history"></span></button>
+        <button class="icon-btn" id="btn-preamble" title="Preamble: macros & packages" aria-label="Preamble"><span data-icon="braces"></span></button>
+        <button class="icon-btn" id="btn-theme" title="Toggle dark mode" aria-label="Toggle dark mode"><span data-icon="moon"></span></button>
+        <a class="icon-btn" id="btn-github" href="https://github.com/ema-tambu/quicktex" target="_blank" rel="noopener" title="Star QuickTeX on GitHub" aria-label="QuickTeX on GitHub"><span data-icon="github"></span></a>
+        <button class="icon-btn" id="btn-about" title="About & shortcuts" aria-label="About"><span data-icon="info"></span></button>
+      </nav>
+    </header>
+
+    <main class="main">
+      <section class="stage-card" aria-label="Preview">
+        <div class="stage-bar">
+          <div class="seg" role="group" aria-label="Math style">
+            <button data-mode="text" aria-pressed="true" title="Text with math: write normally, put formulas in $…$ or $$…$$">Text</button>
+            <button data-mode="display" aria-pressed="false" title="A single equation, display style (\[ … \])">Display</button>
+            <button data-mode="inline" aria-pressed="false" title="A single equation, inline style ($ … $)">Inline</button>
+          </div>
+          <div class="zoom" role="group" aria-label="Zoom">
+            <button id="zoom-out" title="Zoom out" aria-label="Zoom out"><span data-icon="minus" data-size="16"></span></button>
+            <button id="zoom-fit" class="zoom-label" title="Fit to stage">Fit</button>
+            <button id="zoom-in" title="Zoom in" aria-label="Zoom in"><span data-icon="plus" data-size="16"></span></button>
+          </div>
+        </div>
+        <div class="stage" id="stage">
+          <div class="stage-math" id="stage-math" aria-live="polite"></div>
+          <div class="empty" id="empty">
+            <p class="empty-title" id="empty-title">Your text appears here</p>
+            <p class="empty-sub"><span id="empty-sub-text">Write below and put math in <code>$…$</code> or <code>$$…$$</code> — or</span> <button class="linkish" id="empty-example">try an example</button></p>
+          </div>
+        </div>
+        <div class="stage-foot">
+          <div class="pill" id="notice" hidden></div>
+          <span class="timing" id="timing" title="Render time"></span>
+        </div>
+      </section>
+
+      <section class="actions" id="actions" aria-label="Export">
+        <button class="btn primary" id="act-copytext" data-for="text" title="Copy your text with its $…$ math (Ctrl/⌘ + Enter) — ready to paste into an AI chat"><span data-icon="copy"></span><span>Copy text</span><kbd class="kbd">⌘↵</kbd></button>
+        <button class="btn primary" id="act-copy" title="Copy as PNG image (Ctrl/⌘ + Enter)"><span data-icon="copy"></span><span>Copy image</span><kbd class="kbd">⌘↵</kbd></button>
+        <button class="btn" id="act-png" title="Download PNG (Ctrl/⌘ + S)"><span data-icon="download"></span><span>PNG</span></button>
+        <button class="btn" id="act-svg" title="Download SVG (Ctrl/⌘ + Shift + S)"><span data-icon="download"></span><span>SVG</span></button>
+        <button class="btn" id="act-svgcode" data-for="eq" title="Copy SVG markup (embed in HTML, Figma, Inkscape…)"><span data-icon="code"></span><span>SVG code</span></button>
+        <button class="btn" id="act-mathml" data-for="eq" title="Copy MathML — paste into Word or OneNote to get a native, editable equation"><span data-icon="word"></span><span>Word</span></button>
+        <button class="btn" id="act-link" title="Copy a shareable link to this equation"><span data-icon="link"></span><span>Link</span></button>
+        <button class="btn" id="act-share" title="Share image" hidden><span data-icon="share"></span><span>Share</span></button>
+        <span class="spacer"></span>
+        <button class="btn ghost" id="act-settings" title="Export settings"><span data-icon="sliders"></span><span id="export-summary">Export</span></button>
+      </section>
+
+      <section class="editor-card" aria-label="LaTeX editor">
+        <div class="palette" id="palette">
+          <div class="palette-tabs" role="tablist" id="palette-tabs"></div>
+          <div class="palette-row" id="palette-row" role="toolbar" aria-label="Insert symbol"></div>
+        </div>
+        <div class="editor" id="editor"></div>
+        <div class="editor-foot">
+          <span class="hint hide-sm"><kbd class="kbd">\</kbd> autocomplete · <kbd class="kbd">Tab</kbd> next placeholder · drop an exported PNG/SVG to edit it again</span>
+          <span class="hint show-sm">Tap a symbol to insert · drop an exported image to edit it</span>
+          <button class="btn tiny ghost" id="btn-clear" title="Clear editor"><span data-icon="erase" data-size="15"></span><span>Clear</span></button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>Rendered in your browser with MathJax — nothing is sent anywhere.</span>
+      <a class="star-link" href="https://github.com/ema-tambu/quicktex" target="_blank" rel="noopener"><span data-icon="github" data-size="14"></span>Star on GitHub</a>
+      <button class="linkish" id="foot-about">About &amp; shortcuts</button>
+    </footer>
+
+    <div class="drop" id="drop" aria-hidden="true">
+      <div class="drop-card"><span data-icon="upload" data-size="28"></span><p>Drop a QuickTeX PNG or SVG<br /><small>to load its LaTeX back into the editor</small></p></div>
+    </div>
+  </div>
+
+  <!-- Export settings -->
+  <dialog class="sheet" id="dlg-export" aria-labelledby="dlg-export-title">
+    <form method="dialog" class="sheet-inner">
+      <header class="sheet-head">
+        <h2 id="dlg-export-title">Export settings</h2>
+        <button class="icon-btn" value="close" aria-label="Close"><span data-icon="x"></span></button>
+      </header>
+      <div class="export-preview" id="export-preview"><img alt="Export preview" id="export-preview-img" /></div>
+      <p class="export-dims" id="export-dims"></p>
+      <div class="field" id="field-size">
+        <label for="ex-size">Size</label>
+        <input type="range" id="ex-size" min="10" max="96" step="1" />
+        <output id="ex-size-out"></output>
+      </div>
+      <div class="field">
+        <span class="label">Resolution</span>
+        <div class="seg small" id="ex-scale" role="group" aria-label="Resolution">
+          <button type="button" data-v="1">1×</button><button type="button" data-v="2">2×</button><button type="button" data-v="3">3×</button><button type="button" data-v="4">4×</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="ex-pad">Padding</label>
+        <input type="range" id="ex-pad" min="0" max="64" step="1" />
+        <output id="ex-pad-out"></output>
+      </div>
+      <div class="field">
+        <span class="label">Text colour</span>
+        <div class="swatches" id="ex-color" role="group" aria-label="Text colour">
+          <button type="button" data-v="#000000" style="--sw:#000000" title="Black"></button>
+          <button type="button" data-v="#ffffff" style="--sw:#ffffff" title="White"></button>
+          <button type="button" data-v="#1f3a93" style="--sw:#1f3a93" title="Ink blue"></button>
+          <button type="button" data-v="#b91c1c" style="--sw:#b91c1c" title="Red"></button>
+          <label class="sw-custom" title="Custom colour"><input type="color" id="ex-color-custom" /></label>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">Background</span>
+        <div class="swatches" id="ex-bg" role="group" aria-label="Background">
+          <button type="button" data-v="transparent" class="sw-none" title="Transparent"></button>
+          <button type="button" data-v="#ffffff" style="--sw:#ffffff" title="White"></button>
+          <button type="button" data-v="#000000" style="--sw:#000000" title="Black"></button>
+          <button type="button" data-v="#fdf6e3" style="--sw:#fdf6e3" title="Paper"></button>
+          <label class="sw-custom" title="Custom background"><input type="color" id="ex-bg-custom" /></label>
+        </div>
+      </div>
+      <footer class="sheet-foot">
+        <button type="button" class="btn ghost" id="ex-reset">Reset</button>
+        <button class="btn primary" value="close">Done</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Preamble -->
+  <dialog class="sheet" id="dlg-preamble" aria-labelledby="dlg-preamble-title">
+    <form method="dialog" class="sheet-inner">
+      <header class="sheet-head">
+        <h2 id="dlg-preamble-title">Preamble</h2>
+        <button class="icon-btn" value="close" aria-label="Close"><span data-icon="x"></span></button>
+      </header>
+      <p class="muted">Macros and packages applied to every equation — like the top of a <code>.tex</code> file.</p>
+      <textarea id="preamble" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7" placeholder="\usepackage{physics}&#10;\newcommand{\R}{\mathbb{R}}&#10;\DeclareMathOperator{\Tr}{Tr}"></textarea>
+      <p class="preamble-status" id="preamble-status"></p>
+      <label class="check"><input type="checkbox" id="opt-tags" /> <span>Number equations <small>(<code>equation</code>, <code>align</code>, … like LaTeX)</small></span></label>
+      <details class="pkgs">
+        <summary>What’s supported?</summary>
+        <p>Always on: <b>amsmath</b>, <b>amssymb</b>, <b>mathtools</b>, <b>mhchem</b> (<code>\ce</code>), <b>cancel</b>, <b>braket</b>, <b>xcolor</b>, <b>bm</b>, <b>upgreek</b>, <b>gensymb</b>, <b>empheq</b>, <b>bussproofs</b>, <b>amscd</b>, and a minimal <b>siunitx</b> (<code>\SI</code>, <code>\si</code>, <code>\num</code>).</p>
+        <p>Opt-in: <b>physics</b> — add <code>\usepackage{physics}</code> (it redefines <code>\div</code>, <code>\Re</code>, …).</p>
+        <p>Not available: TikZ, pgfplots and other drawing packages (they need a full TeX engine).</p>
+      </details>
+      <footer class="sheet-foot">
+        <span></span>
+        <button class="btn primary" value="close">Done</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- History & examples -->
+  <dialog class="sheet drawer" id="dlg-library" aria-labelledby="dlg-library-title">
+    <div class="sheet-inner">
+      <header class="sheet-head">
+        <div class="seg" role="tablist" id="lib-tabs">
+          <button role="tab" data-tab="history" aria-pressed="true">History</button>
+          <button role="tab" data-tab="examples" aria-pressed="false">Examples</button>
+        </div>
+        <h2 id="dlg-library-title" class="sr-only">History and examples</h2>
+        <button class="icon-btn" id="lib-close" aria-label="Close"><span data-icon="x"></span></button>
+      </header>
+      <ul class="lib-list" id="lib-list"></ul>
+      <footer class="sheet-foot" id="lib-foot">
+        <small class="muted">Saved in this browser only. Star an item to keep it.</small>
+        <button class="btn tiny ghost" id="lib-clear">Clear unstarred</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- About -->
+  <dialog class="sheet" id="dlg-about" aria-labelledby="dlg-about-title">
+    <form method="dialog" class="sheet-inner">
+      <header class="sheet-head">
+        <h2 id="dlg-about-title">About QuickTeX</h2>
+        <button class="icon-btn" value="close" aria-label="Close"><span data-icon="x"></span></button>
+      </header>
+      <p>A fast, private LaTeX equation renderer. Everything runs in your browser using <a href="https://www.mathjax.org" target="_blank" rel="noopener">MathJax</a> — your formulas never leave your device.</p>
+      <p class="muted">Inspired by QuickLaTeX.com by Pavel Holoborodko. QuickTeX is open source — if it helps you, <a href="https://github.com/ema-tambu/quicktex" target="_blank" rel="noopener">give it a star on GitHub</a> ★</p>
+      <h3>Shortcuts</h3>
+      <dl class="shortcuts">
+        <dt><kbd class="kbd">Ctrl/⌘</kbd> <kbd class="kbd">Enter</kbd></dt><dd>Copy text (Text mode) / copy image (equation modes)</dd>
+        <dt><kbd class="kbd">Ctrl/⌘</kbd> <kbd class="kbd">S</kbd></dt><dd>Download PNG</dd>
+        <dt><kbd class="kbd">Ctrl/⌘</kbd> <kbd class="kbd">Shift</kbd> <kbd class="kbd">S</kbd></dt><dd>Download SVG</dd>
+        <dt><kbd class="kbd">\</kbd></dt><dd>Command autocomplete (with previews)</dd>
+        <dt><kbd class="kbd">Tab</kbd></dt><dd>Jump to the next placeholder</dd>
+        <dt><kbd class="kbd">Ctrl</kbd> + scroll</dt><dd>Zoom the preview</dd>
+      </dl>
+      <h3>Tips</h3>
+      <ul class="tips">
+        <li><b>Text</b> mode: write normally (Markdown works: <code>**bold**</code>, lists, headings) and put math in <code>$…$</code> or <code>$$…$$</code> — <code>\(…\)</code> and <code>\[…\]</code> work too, so you can paste AI answers straight in.</li>
+        <li>Paste straight from a paper: <code>$…$</code>, <code>\[…\]</code> and <code>\usepackage</code> lines are handled for you.</li>
+        <li>Downloaded PNG and SVG files carry their LaTeX inside — drop one onto the page to edit it again.</li>
+        <li><b>Word</b> copies MathML: paste it into Word or OneNote for a native, editable equation.</li>
+        <li>Install it as an app from your browser menu — it works offline.</li>
+      </ul>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
